@@ -15,7 +15,115 @@ function themeButton(){return `<button class="icon-button theme-toggle" data-act
 function brand(){return `<a class="brand" href="#subjects" data-route="subjects" aria-label="مرجع — كل المواد"><img src="brand-logo.png" alt="" width="40" height="40"><span>مرجع<small>مساحتك للفهم</small></span></a>`;}
 function portal(content){clearInterval(timer);timer=null;app.innerHTML=`<div class="portal"><header class="portal-header">${brand()}<div class="header-actions">${themeButton()}${profile.name?`<button class="ghost" data-action="editName">${e(profile.name)}</button><span class="avatar" aria-hidden="true">${e(Array.from(profile.name)[0])}</span>`:''}</div></header><main id="main-content">${content}</main><footer class="portal-footer">مرجع · افهم الفكرة، وارجع لها وقت ما تحتاج.</footer></div>`;}
 function onboarding(){portal(`<div class="welcome"><section><span class="eyebrow">أهلًا بك في مرجع</span><h1 tabindex="-1">كل فكرة تفهمها،<br><em>خطوة لقدّام.</em></h1><p>شرح واضح، تدريب يثبت المعلومة، وملاحظات ترجع لها. موادك كلها في مساحة واحدة.</p><div class="welcome-tools"><span>${icon('book')} افهم</span><span>${icon('practice')} جرّب</span><span>${icon('progress')} تابع تقدمك</span></div></section><form id="nameForm" class="card welcome-form"><span class="eyebrow">${editingName?'تعديل الاسم':'نبدأ بالتعارف'}</span><h2>وش تحب نناديك؟</h2><label for="displayName">اسمك أو الاسم اللي تفضّله</label><input id="displayName" maxlength="40" autocomplete="given-name" dir="auto" required value="${e(profile.name)}" placeholder="اكتب اسمك هنا"><p id="nameError" role="alert"></p><button type="submit">${editingName?'احفظ الاسم':'خلّنا نبدأ'} ${icon('arrow')}</button>${editingName?button('إلغاء','cancelName','ghost'):''}<p class="small muted">الاسم محفوظ على جهازك. ما تحتاج حسابًا أو كلمة مرور.</p></form></div>`);}
-function subjects(){portal(`<div class="subjects-heading"><span class="eyebrow">مساحة المذاكرة</span><h1 tabindex="-1">أهلًا <bdi>${e(profile.name)}</bdi>،<br>وش بنذاكر اليوم؟</h1><p>اختر مادتك. نفس الأدوات، ونفس الرحلة من الفهم إلى التطبيق.</p></div><div class="section-head"><h2>موادك</h2><span class="badge">${M.courses.size} مواد متاحة</span></div><section class="subject-grid">${[...M.courses.values()].map(c=>{const s=M.progress(c.id),done=s.read.length;return `<article class="card subject-card"><div class="section-head"><span class="course-symbol">${icon(c.lab==='diagrams'?'diagrams':c.lab?'lab':'practice')}</span><span class="badge" dir="ltr">${e(c.code)}</span></div><h2>${c.language==='ar'?M.arabic(c.name):pair(c.name,c.en)}</h2><p class="muted">${pair(c.description,c.descriptionEn)}</p><div class="subject-meta"><span>${c.chapters.length} محاضرات</span><span>${c.lessons.length} درسًا</span><span>${c.items.length} تدريبًا</span></div>${progress(done,c.lessons.length)}<div class="section-head"><span class="small muted">${done} من ${c.lessons.length} درسًا مكتملًا</span><button data-open-course="${e(c.id)}">${done?'كمّل مذاكرتك':'افتح المادة'} ${icon('arrow')}</button></div></article>`;}).join('')}</section><div class="local-notice">${icon('progress')}<p>تقدمك محفوظ في هذا المتصفح. تقدر تصدّر نسخة من صفحة «تقدّمي وملاحظاتي» داخل كل مادة.</p></div>`);}
+// Surface unfinished work without collecting new browsing history.
+function coursePriority(course, saved) {
+  if (saved.session && !saved.session.finished && saved.session.deadline > Date.now()) return 3;
+  if (course.lessons.length && saved.read.length === course.lessons.length) return -1;
+  if (saved.read.length) return 2;
+  const hasActivity = saved.bookmarks.length || saved.mastered.length || saved.exams.length ||
+    Object.keys(saved.attempts).length || Object.keys(saved.notes).length || Object.keys(saved.drafts).length;
+  return hasActivity ? 1 : 0;
+}
+
+function subjectIcon(course) {
+  const paths = {
+    cne2302: 'M7 5h4a7 7 0 0 1 0 14H7zM2 8h5M2 16h5M18 12h4',
+    csc2201: 'M12 3v17M6 21h12M3 7l9-2 9 2M5 7l-4 8h8L5 7Zm14 0-4 8h8l-4-8ZM1 15q4 5 8 0m6 0q4 5 8 0',
+    'digital-transformation': 'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7zM14 4h6v6M13 11l7-7'
+  };
+  if (paths[course.id]) return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[course.id]}"/></svg>`;
+  return icon(course.lab === 'diagrams' ? 'diagrams' : course.id === 'csc2302' ? 'practice' : 'book');
+}
+
+function studyIllustration() {
+  return `<svg class="study-art" viewBox="0 0 270 220" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g stroke-width="1.4">
+      <path opacity=".25" stroke-dasharray="3 6" d="M23 137 136 196 252 137M65 48Q95 7 168 29M221 64q30 13 25 43"/>
+      <g class="book-cover">
+        <path d="M33 125 139 75 236 119 236 141 130 194 33 148Q25 139 33 125Z"/>
+        <path d="m33 125 97 45 106-51M130 170q-8 12 0 24M37 130l87 41M37 143l86 41M134 174l96-47v10l-96 48"/>
+        <path opacity=".48" d="m139 177 84-41M65 146l34 16"/>
+        <path d="M49 108 151 60 235 100 235 119 132 168 49 129Q41 120 49 108Z"/>
+        <path d="m49 108 83 39 103-47M132 147q-7 9 0 21M136 151l94-46v10l-94 45M56 116l65 30M55 124l65 30"/>
+        <path fill="currentColor" d="m174 134 17-8v26l-9-3-8 11z"/>
+      </g>
+      <g class="book-pages">
+        <path d="M36 88 122 47 232 90 144 137 36 96Z"/>
+        <path d="m36 88 108 43 88-46v6l-88 46M144 131v6"/>
+        <path d="M38 84 46 68 127 29 145 68 207 58 231 85 145 128Q136 113 38 84Z"/>
+        <path d="M47 69Q96 64 144 122L225 79Q194 37 141 49Z"/>
+        <path d="M49 63 128 25Q184 24 224 76L144 118Q106 69 49 63Z"/>
+        <path d="M144 118Q108 69 49 63L49 45Q115 41 144 98Z"/>
+        <path d="M144 98Q164 62 213 46L213 70Q168 84 144 118Z"/>
+        <path d="M144 98 223 58Q191 9 128 8L49 45Q112 43 144 98Z"/>
+        <path d="M144 98 223 58Q224 38 230 26L154 64Q144 79 144 98Z"/>
+        <path d="M144 97Q163 59 215 48L221 71Q162 83 144 118Z"/>
+        <path d="M144 98Q165 64 216 54L227 74Q170 86 144 118Z"/>
+        <path opacity=".6" d="m91 45 48-23m-35 28 48-23m-36 30 27-13m-16 21 47-23m-40 31 31-15M55 72q51 6 85 51m12-4q21-24 72-37"/>
+      </g>
+      <path d="M36 22v18m-9-9h18m-15-5 11 11m0-11L30 37M244 51v12m-6-6h12M69 174v14m-7-7h14"/>
+      <circle cx="210" cy="17" r="2"/><circle cx="24" cy="66" r="2"/><circle cx="228" cy="162" r="2"/>
+    </g>
+  </svg>`;
+}
+
+function subjectCard({course, saved}, featured) {
+  const ar = course.language === 'ar';
+  const label = (arabic, english) => ar ? M.arabic(arabic) : pair(arabic, english);
+  const done = saved.read.length;
+  const lessons = course.lessons.length;
+  const id = e(course.id);
+  const title = label(course.name, course.en);
+  const stats = [
+    [course.chapters.length, 'محاضرات', 'Lectures'],
+    [lessons, 'دروس', 'Lessons'],
+    [course.items.length, 'أسئلة', 'Questions']
+  ].filter(([count]) => count > 0);
+  const action = done && done < lessons ? label('كمّل مذاكرتك', 'Continue') : label('افتح المادة', 'Open course');
+  const summary = stats.map(([count, arabic, english]) =>
+    `<li><strong dir="ltr">${count}</strong><span>${label(arabic, english)}</span></li>`).join('');
+  return `<article class="card subject-card${featured ? ' featured-subject' : ''}" aria-labelledby="name-${id}">
+    ${featured ? studyIllustration() : ''}
+    <div class="subject-ident">
+      <span class="course-symbol">${subjectIcon(course)}</span>
+      ${course.code && course.code !== course.name ? `<bdi>${e(course.code)}</bdi>` : ''}
+    </div>
+    <h2 id="name-${id}">${title}</h2>
+    <p class="subject-description" id="intro-${id}" ${featured ? '' : 'hidden'}>${label(course.description,course.descriptionEn)}</p>
+    ${summary ? `<ul class="course-counts">${summary}</ul>` : ''}
+    ${!lessons && !course.items.length ? `<p class="muted">${label('لا توجد دروس أو أسئلة حاليًا','No lessons or questions yet')}</p>` : ''}
+    ${lessons && (done || featured) ? `<div class="subject-progress">
+      <span>${label('الدروس المكتملة','Lessons completed')}</span>
+      <bdi dir="ltr">${done} / ${lessons}</bdi>
+      ${progress(done, lessons)}
+    </div>` : ''}
+    <button type="button" data-open-course="${id}" class="subject-open${featured ? '' : ' icon-button'}"
+        aria-labelledby="action-${id} name-${id}" aria-describedby="intro-${id}">
+      <span id="action-${id}" ${featured ? '' : 'hidden'}>${action}</span>${icon('arrow')}
+    </button>
+  </article>`;
+}
+
+function subjects() {
+  const entries = [...M.courses.values()].map(course => {
+    const saved = M.progress(course.id);
+    return {course, saved, priority: coursePriority(course, saved)};
+  });
+  entries.sort((a, b) => b.priority - a.priority);
+  const total = entries.reduce((sum, entry) => sum + entry.course.lessons.length, 0);
+  const completed = entries.reduce((sum, entry) => sum + entry.saved.read.length, 0);
+  portal(`<div class="subjects-heading">
+    <h1 tabindex="-1">${pair('وش بنذاكر اليوم يا ' + profile.name + '؟', 'What shall we study today?')}</h1>
+    ${total ? `<div class="subjects-total">
+      <span class="total-ring" aria-hidden="true" style="--completion:${completed/total*100}%">${icon('book')}</span>
+      <div><bdi dir="ltr">${completed} <span>/ ${total}</span></bdi>${pair('الدروس المكتملة','Lessons completed')}</div>
+    </div>` : ''}
+  </div>
+  <section class="subject-grid" aria-label="موادك">
+    ${entries.map((entry,index) => subjectCard(entry, index === 0)).join('') || `<p>${pair('لا توجد مواد حاليًا','No courses available yet')}</p>`}
+  </section>
+  <div class="local-notice">${icon('progress')}<p>تقدمك محفوظ في هذا المتصفح. تقدر تصدّر نسخة من صفحة «تقدّمي وملاحظاتي» داخل كل مادة.</p></div>`);
+}
 function keepFocus(){const el=document.activeElement;if(!app.contains(el))return ()=>{};const attributes=['id','data-action','data-choice','data-bookmark','data-read','data-master','data-exam-index','data-doc-kind'];const key=attributes.find(a=>el.hasAttribute(a));if(!key)return ()=>{};const selector='['+key+'="'+CSS.escape(el.getAttribute(key))+'"]';return ()=>{const next=app.querySelector(selector);if(next&&!next.disabled)next.focus({preventScroll:true});else{const feedback=app.querySelector('.feedback');if(feedback){feedback.tabIndex=-1;feedback.focus({preventScroll:true});}}};}
 function shell(content){const restoreFocus=keepFocus();const c=current();app.innerHTML=`<div class="study-shell"><aside class="sidebar" id="study-sidebar">${brand()}<div class="course-switch"><label for="course-select">مادتك الحالية</label><select id="course-select">${[...M.courses.values()].map(x=>`<option value="${e(x.id)}" ${x.id===c.id?'selected':''}>${e(x.name)}</option>`).join('')}</select><span class="course-code" dir="ltr">${e(c.code)}</span></div><nav aria-label="أدوات المادة"><button class="back-subjects" data-route="subjects">${icon('arrow')} كل المواد</button><span class="nav-group-label">تعلّم وراجع</span>${nav.map(([id,label],i)=>`${i===9?'<span class="nav-group-label">مواردك وتقدمك</span>':''}<button data-route="${id}" data-nav="${id}" class="nav-link ${route===id?'active':''}" ${route===id?'aria-current="page"':''}>${icon(id==='learn'?'book':id)}<span>${label}</span></button>`).join('')}${c.lab?`<span class="nav-group-label">أدوات المادة</span><button class="nav-link ${route==='lab'?'active':''}" data-route="lab" ${route==='lab'?'aria-current="page"':''}>${icon(c.lab==='diagrams'?'diagrams':'lab')}<span>${e(c.labLabel||'مختبر البوابات')}</span></button>`:''}</nav><div class="sidebar-foot"><span class="status-dot"></span> التقدم محفوظ على جهازك</div></aside><button class="nav-backdrop" data-action="closeMenu" aria-label="أغلق القائمة" tabindex="-1" hidden></button><div class="main-wrap"><header class="topbar"><div><span class="small muted">${e(c.code)} <span aria-hidden="true">/</span> ${e(c.name)}</span><strong>${e(nav.find(([r])=>r===route)?.[1]||(route==='lab'?(c.labLabel||'مختبر البوابات'):'أدوات المادة'))}</strong></div><div class="header-actions">${themeButton()}<button class="avatar" data-action="editName" aria-label="تغيير الاسم">${e(Array.from(profile.name)[0])}</button><button class="icon-button menu-toggle" data-action="menu" aria-label="قائمة أدوات المادة" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}</button></div></header><main id="main-content">${content}</main><footer class="app-footer">التدريبات تعليمية، وليست أسئلة اختبار مؤكدة.<span>مرجع · خطوة واضحة كل مرة</span></footer></div><div class="mobile-tabs" role="group" aria-label="تنقل سريع">${[['home','الرئيسية'],['learn','الشرح'],['practice','التدريب'],['progress','تقدمي']].map(([r,t])=>`<button data-route="${r}" ${route===r?'aria-current="page"':''}>${icon(r==='learn'?'book':r)}<span>${t}</span></button>`).join('')}<button data-action="menu" aria-label="كل الأدوات" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}<span>المزيد</span></button></div></div>`;syncSidebar();restoreFocus();startClock();if(route==='exam'&&state().session?.finished){const archive=app.querySelector('[data-action="archiveExam"]');if(archive)archive.disabled=state().session.ids.some(id=>current().items.find(q=>q.id===id).type==='code'&&state().session.self?.[id]===undefined);}}
 function render(){M.setLanguage(active&&route!=='subjects'&&current()?.language==='ar'?'ar':'bilingual');if(!profile.name||editingName){onboarding();return;}if(route==='subjects'||!active){subjects();return;}const c=current();if(route==='docs'){MarjaaResources.mountDocs(c.id,shell);return;}if(route==='videos'){MarjaaResources.mountVideo(c.id,shell);return;}if(route==='lab'&&c.lab){CourseLabs[c.lab](shell,c);return;}if(route==='practice'&&!ui().queue.length)resetQueue();shell((StudyViews[route]||StudyViews.home)(context()));}
@@ -32,7 +140,17 @@ function animateContent(selector='main'){
  if(target?.animate)contentMotion=target.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:200,easing:getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim()||'ease-out'});
 }
 function navigate(next){MarjaaResources.leaveMedia();const same=route===next;route=next;render();window.scrollTo({top:0,behavior:'instant'});app.querySelector('main h1')?.focus({preventScroll:true});animateContent(same&&next==='learn'?'.lesson-content':'main');}
-function openCourse(id){if(!M.courses.has(id))return;MarjaaResources.leaveMedia();active=id;route='home';render();window.scrollTo({top:0,behavior: 'instant'});animateContent();}
+function openCourse(id){
+  if(!M.courses.has(id))return;
+  const fromGrid = route === 'subjects';
+  MarjaaResources.leaveMedia();
+  active=id;
+  route='home';
+  render();
+  window.scrollTo({top:0,behavior:'instant'});
+  if (fromGrid && keyboardNavigation) app.querySelector('main h1')?.focus({preventScroll:true});
+  animateContent();
+}
 function resetQueue(ids,shuffleSource=false){
  const c=current(),u=ui();
  const filtered=ids||c.items.filter(q=>(!u.ch||q.ch===u.ch)&&(u.type==='all'||q.type===u.type)&&(!u.practiceSource||q.practiceSource===u.practiceSource)).map(q=>q.id);
