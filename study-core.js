@@ -33,10 +33,22 @@ function validateSession(c,s){
  const self=Object.fromEntries(Object.entries(object(s.self)?s.self:{}).filter(([id,v])=>c.items.some(q=>q.id===id&&q.type==='code')&&[0,1,2].includes(v)));
  return {...s,answers,self,finished:s.finished===true};
 }
+// Keep lesson IDs compatible with saved progress and validate resource keys against this course.
+const bookmarkId=(type,id)=>type==='lesson'?id:type+':'+id;
 function sanitize(c,s,{strict=false}={}){
  if(!object(s)||(strict&&(s.version!==1||!['read','mastered'].every(k=>Array.isArray(s[k]))||!object(s.notes)||!object(s.attempts))))throw Error('Invalid progress file.');
  const state={...fresh(),...s,version:1},lessonIDs=new Set(c.lessons.map(l=>l.id)),itemIDs=new Set(c.items.map(q=>q.id));
- for(const k of ['read','mastered','bookmarks'])state[k]=[...new Set((Array.isArray(s[k])?s[k]:[]).filter(id=>lessonIDs.has(id)))];
+ for(const k of ['read','mastered'])state[k]=[...new Set((Array.isArray(s[k])?s[k]:[]).filter(id=>lessonIDs.has(id)))];
+ const valid=new Set(lessonIDs);
+ for(const doc of window.MarjaaResources?.resources(c.id).documents||[])valid.add(bookmarkId('file',doc.id));
+ for(const video of window.MarjaaResources?.videos(c.id)||[])valid.add(bookmarkId('video',video.id));
+ const bookmarks=new Map();
+ for(const key of Array.isArray(s.bookmarks)?s.bookmarks:[]){
+  if(typeof key!=='string')continue;
+  const id=key.startsWith('file:')?key.replace(/#page=[1-9]\d{0,6}$/,''):key;
+  if(valid.has(id))bookmarks.set(id,key);
+ }
+ state.bookmarks=[...bookmarks.values()];
  state.notes=Object.fromEntries(Object.entries(object(s.notes)?s.notes:{}).filter(([id,n])=>lessonIDs.has(id)&&typeof n==='string'));
  state.drafts=Object.fromEntries(Object.entries(object(s.drafts)?s.drafts:{}).filter(([id,n])=>itemIDs.has(id)&&typeof n==='string'));
  state.attempts=Object.fromEntries(Object.entries(object(s.attempts)?s.attempts:{}).filter(([id,a])=>itemIDs.has(id)&&object(a)&&typeof a.correct==='boolean'));
@@ -67,6 +79,6 @@ function createExam(id){const c=courses.get(id),objective=shuffle(c.items.filter
  if(!ids.length)return null;const session={ids,index:0,answers:{},self:{},deadline:Date.now()+35*60000,finished:false,scoring:'equal-v1'};progress(id).session=session;save(id);return session;
 }
 function examScore(c,session){const legacy=session.scoring!=='equal-v1';let earned=0,total=0;for(const id of session.ids){const q=c.items.find(q=>q.id===id);if(!q)continue;const weight=legacy&&q.type==='code'?2:1;total+=weight;earned+=q.type==='code'?(Number(session.self?.[id])||0)/2*weight:grade(q,session.answers[id]).correct?weight:0;}return total?Math.round(earned/total*200)/10:0;}
-window.Marjaa={get language(){return displayLanguage;},setLanguage,courses,registerCourse,progress,save,importProgress,exportProgress,readJSON,writeJSON,escape,arabic,pair,shuffle,grade,record,createExam,examScore,validateSession};
+window.Marjaa={get language(){return displayLanguage;},setLanguage,courses,registerCourse,bookmarkId,progress,save,importProgress,exportProgress,readJSON,writeJSON,escape,arabic,pair,shuffle,grade,record,createExam,examScore,validateSession};
 window.esc=escape;window.toast=message=>window.dispatchEvent(new CustomEvent('marjaa-toast',{detail:message}));
 })();

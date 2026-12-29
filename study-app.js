@@ -119,13 +119,17 @@ function subjects() {
       <div><bdi dir="ltr">${completed} <span>/ ${total}</span></bdi>${pair('الدروس المكتملة','Lessons completed')}</div>
     </div>` : ''}
   </div>
+  ${StudyDesk.toolbar(true)}
   <section class="subject-grid" aria-label="موادك">
     ${entries.map((entry,index) => subjectCard(entry, index === 0)).join('') || `<p>${pair('لا توجد مواد حاليًا','No courses available yet')}</p>`}
   </section>
   <div class="local-notice">${icon('progress')}<p>تقدمك محفوظ في هذا المتصفح. تقدر تصدّر نسخة من صفحة «تقدّمي وملاحظاتي» داخل كل مادة.</p></div>`);
 }
 function keepFocus(){const el=document.activeElement;if(!app.contains(el))return ()=>{};const attributes=['id','data-action','data-choice','data-bookmark','data-read','data-master','data-exam-index','data-doc-kind'];const key=attributes.find(a=>el.hasAttribute(a));if(!key)return ()=>{};const selector='['+key+'="'+CSS.escape(el.getAttribute(key))+'"]';return ()=>{const next=app.querySelector(selector);if(next&&!next.disabled)next.focus({preventScroll:true});else{const feedback=app.querySelector('.feedback');if(feedback){feedback.tabIndex=-1;feedback.focus({preventScroll:true});}}};}
-function shell(content){const restoreFocus=keepFocus();const c=current();app.innerHTML=`<div class="study-shell"><aside class="sidebar" id="study-sidebar">${brand()}<div class="course-switch"><label for="course-select">مادتك الحالية</label><select id="course-select">${[...M.courses.values()].map(x=>`<option value="${e(x.id)}" ${x.id===c.id?'selected':''}>${e(x.name)}</option>`).join('')}</select><span class="course-code" dir="ltr">${e(c.code)}</span></div><nav aria-label="أدوات المادة"><button class="back-subjects" data-route="subjects">${icon('arrow')} كل المواد</button><span class="nav-group-label">تعلّم وراجع</span>${nav.map(([id,label],i)=>`${i===9?'<span class="nav-group-label">مواردك وتقدمك</span>':''}<button data-route="${id}" data-nav="${id}" class="nav-link ${route===id?'active':''}" ${route===id?'aria-current="page"':''}>${icon(id==='learn'?'book':id)}<span>${label}</span></button>`).join('')}${c.lab?`<span class="nav-group-label">أدوات المادة</span><button class="nav-link ${route==='lab'?'active':''}" data-route="lab" ${route==='lab'?'aria-current="page"':''}>${icon(c.lab==='diagrams'?'diagrams':'lab')}<span>${e(c.labLabel||'مختبر البوابات')}</span></button>`:''}</nav><div class="sidebar-foot"><span class="status-dot"></span> التقدم محفوظ على جهازك</div></aside><button class="nav-backdrop" data-action="closeMenu" aria-label="أغلق القائمة" tabindex="-1" hidden></button><div class="main-wrap"><header class="topbar"><div><span class="small muted">${e(c.code)} <span aria-hidden="true">/</span> ${e(c.name)}</span><strong>${e(nav.find(([r])=>r===route)?.[1]||(route==='lab'?(c.labLabel||'مختبر البوابات'):'أدوات المادة'))}</strong></div><div class="header-actions">${themeButton()}<button class="avatar" data-action="editName" aria-label="تغيير الاسم">${e(Array.from(profile.name)[0])}</button><button class="icon-button menu-toggle" data-action="menu" aria-label="قائمة أدوات المادة" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}</button></div></header><main id="main-content">${content}</main><footer class="app-footer">التدريبات تعليمية، وليست أسئلة اختبار مؤكدة.<span>مرجع · خطوة واضحة كل مرة</span></footer></div><div class="mobile-tabs" role="group" aria-label="تنقل سريع">${[['home','الرئيسية'],['learn','الشرح'],['practice','التدريب'],['progress','تقدمي']].map(([r,t])=>`<button data-route="${r}" ${route===r?'aria-current="page"':''}>${icon(r==='learn'?'book':r)}<span>${t}</span></button>`).join('')}<button data-action="menu" aria-label="كل الأدوات" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}<span>المزيد</span></button></div></div>`;syncSidebar();restoreFocus();startClock();if(route==='exam'&&state().session?.finished){const archive=app.querySelector('[data-action="archiveExam"]');if(archive)archive.disabled=state().session.ids.some(id=>current().items.find(q=>q.id===id).type==='code'&&state().session.self?.[id]===undefined);}}
+function shell(content){const restoreFocus=keepFocus();const c=current();app.innerHTML=`<div class="study-shell"><aside class="sidebar" id="study-sidebar">${brand()}<div class="course-switch"><label for="course-select">مادتك الحالية</label><select id="course-select">${[...M.courses.values()].map(x=>`<option value="${e(x.id)}" ${x.id===c.id?'selected':''}>${e(x.name)}</option>`).join('')}</select><span class="course-code" dir="ltr">${e(c.code)}</span></div><nav aria-label="أدوات المادة"><button class="back-subjects" data-route="subjects">${icon('arrow')} كل المواد</button><span class="nav-group-label">تعلّم وراجع</span>${nav.map(([id,label],i)=>`${i===9?'<span class="nav-group-label">مواردك وتقدمك</span>':''}<button data-route="${id}" data-nav="${id}" class="nav-link ${route===id?'active':''}" ${route===id?'aria-current="page"':''}>${icon(id==='learn'?'book':id)}<span>${label}</span></button>`).join('')}${c.lab?`<span class="nav-group-label">أدوات المادة</span><button class="nav-link ${route==='lab'?'active':''}" data-route="lab" ${route==='lab'?'aria-current="page"':''}>${icon(c.lab==='diagrams'?'diagrams':'lab')}<span>${e(c.labLabel||'مختبر البوابات')}</span></button>`:''}</nav><div class="sidebar-foot"><span class="status-dot"></span> التقدم محفوظ على جهازك</div></aside><button class="nav-backdrop" data-action="closeMenu" aria-label="أغلق القائمة" tabindex="-1" hidden></button><div class="main-wrap"><header class="topbar"><div><span class="small muted">${e(c.code)} <span aria-hidden="true">/</span> ${e(c.name)}</span><strong>${e(nav.find(([r])=>r===route)?.[1]||(route==='lab'?(c.labLabel||'مختبر البوابات'):'أدوات المادة'))}</strong></div>${StudyDesk.toolbar()}<div class="header-actions">${themeButton()}<button class="avatar" data-action="editName" aria-label="تغيير الاسم">${e(Array.from(profile.name)[0])}</button><button class="icon-button menu-toggle" data-action="menu" aria-label="قائمة أدوات المادة" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}</button></div></header><main id="main-content">${content}</main><footer class="app-footer">التدريبات تعليمية، وليست أسئلة اختبار مؤكدة.<span>مرجع · خطوة واضحة كل مرة</span></footer></div><div class="mobile-tabs" role="group" aria-label="تنقل سريع">${[['home','الرئيسية'],['learn','الشرح'],['practice','التدريب'],['progress','تقدمي']].map(([r,t])=>`<button data-route="${r}" ${route===r?'aria-current="page"':''}>${icon(r==='learn'?'book':r)}<span>${t}</span></button>`).join('')}<button data-action="menu" aria-label="كل الأدوات" aria-controls="study-sidebar" aria-expanded="false">${icon('menu')}<span>المزيد</span></button></div></div>`;
+const browse = StudyDesk.libraryButton(route,c.id);
+if (browse) app.querySelector('main .page-heading')?.insertAdjacentHTML('beforeend',browse);
+syncSidebar();restoreFocus();startClock();if(route==='exam'&&state().session?.finished){const archive=app.querySelector('[data-action="archiveExam"]');if(archive)archive.disabled=state().session.ids.some(id=>current().items.find(q=>q.id===id).type==='code'&&state().session.self?.[id]===undefined);}}
 function render(){M.setLanguage(active&&route!=='subjects'&&current()?.language==='ar'?'ar':'bilingual');if(!profile.name||editingName){onboarding();return;}if(route==='subjects'||!active){subjects();return;}const c=current();if(route==='docs'){MarjaaResources.mountDocs(c.id,shell);return;}if(route==='videos'){MarjaaResources.mountVideo(c.id,shell);return;}if(route==='lab'&&c.lab){CourseLabs[c.lab](shell,c);return;}if(route==='practice'&&!ui().queue.length)resetQueue();shell((StudyViews[route]||StudyViews.home)(context()));}
 // Animate deliberate navigation, without delaying state changes or typing.
 let keyboardNavigation=false,contentMotion;
@@ -139,7 +143,9 @@ function animateContent(selector='main'){
  const target=app.querySelector(selector);
  if(target?.animate)contentMotion=target.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:200,easing:getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim()||'ease-out'});
 }
-function navigate(next){MarjaaResources.leaveMedia();const same=route===next;route=next;render();window.scrollTo({top:0,behavior:'instant'});app.querySelector('main h1')?.focus({preventScroll:true});animateContent(same&&next==='learn'?'.lesson-content':'main');}
+function navigate(next){MarjaaResources.leaveMedia();const same=route===next;route=next;render();
+ if (next==='learn') StudyDesk.remember(active,'lesson',app.querySelector('#lesson-note')?.dataset.note);
+ window.scrollTo({top:0,behavior:'instant'});app.querySelector('main h1')?.focus({preventScroll:true});animateContent(same&&next==='learn'?'.lesson-content':'main');}
 function openCourse(id){
   if(!M.courses.has(id))return;
   const fromGrid = route === 'subjects';
@@ -147,9 +153,23 @@ function openCourse(id){
   active=id;
   route='home';
   render();
+  StudyDesk.remember(id,'course',id);
   window.scrollTo({top:0,behavior:'instant'});
   if (fromGrid && keyboardNavigation) app.querySelector('main h1')?.focus({preventScroll:true});
   animateContent();
+}
+function openVideo(courseId, videoId) {
+  if (!M.courses.has(courseId) || !MarjaaResources.selectVideo(courseId,videoId)) return;
+  active = courseId;
+  navigate('videos');
+  StudyDesk.remember(courseId,'video',videoId);
+}
+function openLesson(courseId, lessonId) {
+  const lesson = M.courses.get(courseId)?.lessons.find(row => row.id === lessonId);
+  if (!lesson) return;
+  active = courseId;
+  Object.assign(ui(), {lesson:lessonId, ch:lesson.ch, search:''});
+  navigate('learn');
 }
 function resetQueue(ids,shuffleSource=false){
  const c=current(),u=ui();
@@ -159,7 +179,24 @@ function resetQueue(ids,shuffleSource=false){
  u.index=0;u.answer=undefined;u.result=null;
 }
 function practiceCurrent(){return current().items.find(q=>q.id===ui().queue[ui().index]);}
-function toggleArray(key,id){const s=state();s[key]=s[key].includes(id)?s[key].filter(x=>x!==id):[...s[key],id];M.save(active);render();}
+function toggleArray(key,id,courseId=active){
+ const s=M.progress(courseId), before=s[key];
+ s[key]=before.includes(id)?before.filter(x=>x!==id):[...before,id];
+ if(!M.save(courseId) && key==='bookmarks'){s[key]=before;return false;}
+ if(key!=='bookmarks'||(courseId===active && route==='progress'))render();
+ else if(courseId===active && route==='learn'){
+  const star=app.querySelector('[data-bookmark]');
+  if(star?.dataset.bookmark===id){
+   const saved=s.bookmarks.includes(id);
+   star.classList.toggle('saved',saved);
+   star.setAttribute('aria-pressed',String(saved));
+  }
+ }
+ return true;
+}
+function toggleBookmark(courseId,id){
+ return toggleArray('bookmarks',id,courseId);
+}
 function finishExam(auto=false){const session=state().session;if(!session||session.finished)return;if(!auto&&!confirm(MarjaaUI.message('تسليم المحاولة الآن وإظهار الحلول؟')))return;session.finished=true;session.date=new Date().toISOString();session.self=session.self||{};for(const id of session.ids){const q=current().items.find(q=>q.id===id);if(q.type!=='code')M.record(active,q,session.answers[id]);}M.save(active);if(auto)toast('انتهى وقت الاختبار، وحُفظت المحاولة للمراجعة.');render();}
 function startClock(){clearInterval(timer);const session=state().session;if(!session||session.finished)return;const tick=()=>{const secs=Math.max(0,Math.ceil((session.deadline-Date.now())/1000)),el=document.getElementById('examClock');if(el)el.textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');if(!secs)finishExam(true);};timer=setInterval(tick,1000);tick();}
 function menu(open){const sidebar=document.getElementById('study-sidebar');if(!sidebar)return;sidebar.classList.toggle('mobile-open',open);sidebar.inert=!open;sidebar.setAttribute('aria-hidden',String(!open));app.querySelector('.nav-backdrop').hidden=!open;app.querySelectorAll('[data-action="menu"]').forEach(b=>b.setAttribute('aria-expanded',String(open)));document.body.classList.toggle('menu-open',open);if(open)sidebar.querySelector('select,button,a')?.focus();else app.querySelector('.menu-toggle')?.focus();}
@@ -188,7 +225,7 @@ function action(name){if(name==='theme'){const theme=document.documentElement.da
 }
 app.addEventListener('click',ev=>{const el=ev.target.closest('button,a');if(!el)return;if(el.dataset.openCourse){openCourse(el.dataset.openCourse);return;}if(el.dataset.route){ev.preventDefault();navigate(el.dataset.route);return;}if(el.dataset.action){action(el.dataset.action);if(['flip','flashPrev','flashNext','next','examPrev','examNext'].includes(el.dataset.action))animateContent();return;}if(!active)return;const u=ui(),s=state();
  if(el.dataset.lesson){u.lesson=el.dataset.lesson;u.ch=current().lessons.find(l=>l.id===u.lesson)?.ch||0;u.search='';navigate('learn');}
- else if(el.dataset.bookmark)toggleArray('bookmarks',el.dataset.bookmark);
+ else if(el.dataset.bookmark)toggleBookmark(active,el.dataset.bookmark);
  else if(el.dataset.read)toggleArray('read',el.dataset.read);
  else if(el.dataset.master){toggleArray('mastered',el.dataset.master);}
  else if(el.dataset.practiceCh){u.ch=+el.dataset.practiceCh;u.type='all';u.practiceSource='';resetQueue();navigate('practice');}
@@ -196,7 +233,7 @@ app.addEventListener('click',ev=>{const el=ev.target.closest('button,a');if(!el)
  else if(el.hasAttribute('data-choice')){const answer=+el.dataset.choice;if(route==='exam'){s.session.answers[s.session.ids[s.session.index]]=answer;M.save(active);}else u.answer=answer;render();}
  else if(el.hasAttribute('data-exam-index')){s.session.index=+el.dataset.examIndex;M.save(active);render();}
 });
-app.addEventListener('submit',ev=>{if(ev.target.id!=='nameForm')return;ev.preventDefault();const name=document.getElementById('displayName').value.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,40);if(!name){document.getElementById('nameError').textContent='اكتب اسمًا أولًا.';return;}profile={name};M.writeJSON('marjaa-profile-v1',profile);editingName=false;render();});
+app.addEventListener('submit',ev=>{if(ev.target.id!=='nameForm')return;ev.preventDefault();const name=document.getElementById('displayName').value.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,40);if(!name){document.getElementById('nameError').textContent='اكتب اسمًا أولًا.';return;}const firstVisit=!profile.name;profile={name};M.writeJSON('marjaa-profile-v1',profile);editingName=false;render();if(firstVisit)window.scrollTo({top:0,behavior:'instant'});});
 app.addEventListener('input',ev=>{const el=ev.target;if(el.dataset.note){state().notes[el.dataset.note]=el.value;const ok=M.save(active);document.getElementById('note-status').textContent=ok?'تم الحفظ ✓':'تعذر الحفظ؛ صدّر نسخة من تقدمك.';}
  if(el.id==='response'){if(route==='exam'){state().session.answers[state().session.ids[state().session.index]]=el.value;}else{ui().answer=el.value;state().drafts[practiceCurrent().id]=el.value;}M.save(active);}
  if(el.dataset.search){const key=el.dataset.search==='lesson'?'search':'glossSearch',start=el.selectionStart;ui()[key]=el.value;const id=el.id;render();const next=document.getElementById(id);next.focus();next.setSelectionRange(start,start);}});
@@ -204,6 +241,9 @@ app.addEventListener('change',async ev=>{const el=ev.target;if(el.id==='course-s
  if(el.dataset.selfScore){const ex=state().session;if(el.value==='')delete ex.self[el.dataset.selfScore];else ex.self[el.dataset.selfScore]=+el.value;M.save(active);const opened=[...app.querySelectorAll('.exam-review details[open]')].map(x=>[...x.parentNode.children].indexOf(x));render();for(const i of opened)app.querySelectorAll('.exam-review details')[i].open=true;}
  if(el.id==='importFile'){const id=active;try{const file=el.files?.[0];if(!file||file.size>2e6)throw Error();const raw=JSON.parse(await file.text());if(!confirm(MarjaaUI.message('استبدال تقدم هذه المادة بالنسخة المستوردة؟ تأكد من تصدير تقدمك الحالي إذا كنت تحتاجه.')))return;M.importProgress(id,raw);screens.delete(id);render();toast('تم استيراد تقدم المادة.');}catch(error){toast(error.message==='STORAGE_UNAVAILABLE'?'تعذر حفظ النسخة المستوردة؛ تقدمك السابق باقٍ. صدّر نسخة ووفّر مساحة ثم جرّب مرة ثانية.':'الملف غير صالح لهذه المادة. اختر نسخة تقدم صدّرتها من مرجع.');}}});
 window.addEventListener('marjaa-course-added',()=>{if(document.readyState!=='loading')render();});
-window.MarjaaApp={render,openCourse,navigate};render();
+app.addEventListener('change',ev=>{
+  if (ev.target.id==='resource-video-select') StudyDesk.remember(active,'video',ev.target.value);
+},true);
+window.MarjaaApp={render,toggleBookmark,openCourse,openLesson,openVideo,navigate};render();
 })();
 
